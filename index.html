@@ -71,11 +71,16 @@ R.forEach(r=>{byCode.set(z(r.bc),r);byCode.set(z(r.no),r);if(!byVpn.has(r.vpn))b
  r.h=[r.brand,r.cat,r.vpn,r.color,r.size,r.desc,r.no,r.bc].join(' ').toLowerCase()});
 let mode='style',shown=30,cur=[];const pg=()=>mode=='style'?30:80;
 const MODES={style:'Styles + photos',card:'Item cards',table:'Table'},imgMap=new Map();
-const safe=v=>String(v).replace(/[^A-Za-z0-9._-]/g,'_'),imgSrc=v=>imgMap.get(v)||'images/'+safe(v)+'.jpg';
+const safe=v=>String(v).replace(/[^A-Za-z0-9._-]/g,'_'),sizeQ=(u,big)=>u.replace(/sw=\d+&sh=\d+/,big?'sw=669&sh=1124':'sw=300&sh=450'),
+DEALIMG='https://www.thedealoutlet.com/dw/image/v2/BGBX_PRD/on/demandware.static/-/Sites-thedealoutlet-master-catalog/default/images/';
+function cands(v,big){const m=imgMap.get(v);if(m)return[sizeQ(m,big)];
+ const ids=(byVpn.get(v)||[]).map(r=>r.no).sort().slice(0,6);
+ return['images/'+safe(v)+'.jpg',...ids.map(i=>DEALIMG+i+'_1.jpg?'+(big?'sw=669&sh=1124':'sw=300&sh=450'))]}
 const gimg=(b,v)=>'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(b+' '+v),DEAL='https://www.thedealoutlet.com/ae-en/search?q=';
-const phHtml=(r,c)=>`<div class="ph ${c||''}" data-v="${esc(r.vpn)}" data-b="${esc(r.brand)}"><img loading="lazy" alt="" src="${esc(imgSrc(r.vpn))}"><span>No photo<br>tap to search Google</span></div>`;
-document.addEventListener('error',e=>{if(e.target.tagName=='IMG'&&e.target.closest('.ph'))e.target.closest('.ph').classList.add('no')},true);
-function phClick(p){if(p.classList.contains('no'))window.open(gimg(p.dataset.b,p.dataset.v),'_blank');else{$('lbi').src=p.querySelector('img').src;$('lb').hidden=false}}
+const phHtml=(r,c)=>{const l=cands(r.vpn,c=='lg');return `<div class="ph ${c||''}" data-v="${esc(r.vpn)}" data-b="${esc(r.brand)}"><img loading="lazy" alt="" referrerpolicy="no-referrer" src="${esc(l[0])}" data-c='${esc(JSON.stringify(l.slice(1)))}'><span>No photo<br>tap to search Google</span></div>`};
+document.addEventListener('error',e=>{const im=e.target;if(im.tagName!='IMG'||!im.closest('.ph'))return;let c=[];try{c=JSON.parse(im.dataset.c||'[]')}catch(x){}
+ if(c.length){im.dataset.c=JSON.stringify(c.slice(1));im.src=c[0]}else im.closest('.ph').classList.add('no')},true);
+function phClick(p){if(p.classList.contains('no'))window.open(gimg(p.dataset.b,p.dataset.v),'_blank');else{$('lbi').src=sizeQ(p.querySelector('img').src,true);$('lb').hidden=false}}
 fetch('images.csv').then(r=>r.ok?r.text():'').then(x=>{x.split(/\r?\n/).forEach(l=>{const p=l.split(',');const k=(p[0]||'').trim().replace(/^"|"$/g,''),u=(p[1]||'').trim().replace(/^"|"$/g,'');if(k&&/^(https?:|images\/)/.test(u))imgMap.set(k,u)});if(imgMap.size)draw()}).catch(()=>{});
 const fill=(el,all,vals)=>{el.innerHTML=`<option value="">${all}</option>`+vals.map(v=>`<option>${esc(v)}</option>`).join('')};
 fill($('fBrand'),'All brands',[...new Set(R.map(r=>r.brand))].sort());
